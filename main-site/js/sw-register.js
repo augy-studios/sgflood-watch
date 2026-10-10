@@ -14,6 +14,15 @@ const STRINGS = {
   later: 'Not now',
 };
 
+// Publishes the bar's height as --banner-h, so the edge tray (style.css)
+// starts below it and glides as the bar comes and goes. Reports 0 while a
+// flood warning hides the bar.
+const bannerSizer = typeof ResizeObserver === 'function'
+  ? new ResizeObserver(([entry]) => {
+    document.documentElement.style.setProperty('--banner-h', `${entry.target.offsetHeight}px`);
+  })
+  : null;
+
 let registration = null;
 let waitingWorker = null;
 let reloading = false;
@@ -81,6 +90,8 @@ function render() {
 
   if (!waitingWorker || dismissed) {
     existing?.remove();
+    bannerSizer?.disconnect();
+    document.documentElement.style.setProperty('--banner-h', '0px');
     return;
   }
 
@@ -108,7 +119,10 @@ function render() {
     render();
   });
 
-  if (!existing) document.body.prepend(bar);
+  if (!existing) {
+    document.body.prepend(bar);
+    bannerSizer?.observe(bar);
+  }
 }
 
 // Registration on `load`, not immediately: installing fetches everything the

@@ -39,6 +39,15 @@
         })();
     </script>
 
+    <!-- Paint a collapsed edge tray collapsed from the first frame, so a
+         returning reader does not watch it slide shut. Same key as js/tray.js. -->
+    <script>
+        try {
+            if (localStorage.getItem("sgfw.trayOpen") === "0")
+                document.documentElement.classList.add("tray-start-collapsed");
+        } catch (e) { }
+    </script>
+
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-FMCYFTFPEL"></script>
     <script>
@@ -58,7 +67,7 @@
 
     <meta charset="utf-8">
     <title>SG Flood Watch | UwU Apps</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="Real-time Singapore flood alerts at your fingertips!">
 
     <meta property="og:type" content="website">
@@ -84,6 +93,31 @@
 </head>
 
 <body>
+    <!-- Edge tray: the app's global actions, pinned top right (js/tray.js).
+         Hidden until the app launches, so it never sits behind the location
+         screen. -->
+    <div class="hud-right" hidden>
+        <div id="tray" class="tray">
+            <button id="trayTab" class="tray-tab" type="button"
+                aria-controls="trayButtons" aria-expanded="true" aria-label="Hide menu">
+                <span data-icon="chevron-right"></span>
+            </button>
+
+            <div id="trayButtons" class="tray-buttons">
+                <button id="refresh-btn" class="glass-btn" type="button"
+                    aria-label="Refresh alerts" title="Refresh alerts"><span data-icon="refresh"></span></button>
+                <button id="notif-btn" class="glass-btn" type="button" aria-haspopup="dialog"
+                    aria-label="Notifications" title="Notifications"><span data-icon="bell"></span></button>
+                <button id="themeBtn" class="glass-btn" type="button" aria-haspopup="dialog"
+                    aria-label="Theme" title="Theme"><span data-icon="sun"></span></button>
+                <a id="telegram-btn" class="glass-btn" href="https://t.me/sgfloods_bot" target="_blank" rel="noopener"
+                    aria-label="Chat with our Telegram bot" title="Chat with our Telegram bot"><span data-icon="telegram"></span></a>
+                <a id="donate-btn" class="glass-btn" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo" target="_blank" rel="noopener"
+                    aria-label="Support this project" title="Support this project"><span data-icon="coffee"></span></a>
+            </div>
+        </div>
+    </div>
+
     <!-- Location Permission Screen -->
     <div id="location-screen" class="fullscreen-overlay">
         <div class="location-card glass">
@@ -118,25 +152,10 @@
     <!-- Main App -->
     <div id="app" class="hidden">
 
-        <!-- Header -->
-        <header class="app-header glass">
-            <div class="header-left">
-                <span class="header-logo" data-icon="water"></span>
-                <span class="header-title">SG Flood Watch</span>
-            </div>
-            <div class="header-right">
-                <div id="status-indicator" class="status-indicator">
-                    <span class="status-dot"></span>
-                    <span id="status-text">Loading…</span>
-                </div>
-                <a id="telegram-btn" class="icon-btn" href="https://t.me/sgfloods_bot" target="_blank" rel="noopener" title="Chat with our Telegram bot"><span data-icon="telegram"></span></a>
-                <a id="donate-btn" class="icon-btn" href="https://donate.stripe.com/28o2akeAr3hv0DK6oo" target="_blank" rel="noopener" title="Support this project"><span data-icon="coffee"></span></a>
-                <button id="refresh-btn" class="icon-btn" type="button" title="Refresh now"><span data-icon="refresh"></span></button>
-                <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme" title="Change theme">
-                    <span data-icon="sun"></span>
-                </button>
-                <button id="notif-btn" class="icon-btn" type="button" title="Notifications"><span data-icon="bell"></span></button>
-            </div>
+        <!-- Brand line: logo and name only. The actions live in the edge tray. -->
+        <header class="brand">
+            <span class="brand-logo" data-icon="water"></span>
+            <span class="brand-name">SG Flood Watch</span>
         </header>
 
         <!-- All Clear Banner -->
@@ -165,7 +184,13 @@
 
         <!-- Last Refreshed + Error -->
         <div class="meta-bar">
-            <span id="last-refreshed">Last refreshed: –</span>
+            <div class="meta-status">
+                <div id="status-indicator" class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span id="status-text">Loading…</span>
+                </div>
+                <span id="last-refreshed">Last refreshed: –</span>
+            </div>
             <span id="fetch-error" class="fetch-error hidden"><span data-icon="alert-triangle"></span> Unable to reach PUB data, showing last known alerts</span>
         </div>
 

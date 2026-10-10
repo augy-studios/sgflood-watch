@@ -8,7 +8,10 @@
   user-select: none;
 }
 
-html, body { height: 100%; }
+/* Only the root is pinned to the viewport. A body pinned to it too would end
+   at one screen's height, and the sticky update bar would scroll away with
+   the body's end instead of staying at the top. */
+html { height: 100%; }
 input, textarea { user-select: text; }
 
 :link, :visited { color: var(--brand-ink); }
@@ -101,6 +104,18 @@ button:disabled { cursor: not-allowed; opacity: 0.6; }
   --radius-sm: 10px;
   --radius-lg: 20px;
   --transition: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* The content column's side gutter. */
+  --gutter: 16px;
+
+  /* Edge tray (edge-tray-spec.md §3). The surfaces, border, shadow and ink
+     are the glass tokens above. --banner-h is set by js/sw-register.js. */
+  --glass-btn: 44px;
+  --edge: max(16px, calc(env(safe-area-inset-right) + 16px));
+  --banner-h: 0px;
+  --tray-top: max(calc(var(--banner-h) + 14px), calc(env(safe-area-inset-top) + 14px));
+  --tray-time: 0.34s;
+  --tray-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* flat, static colour derived from theme, no gradients */
@@ -110,6 +125,9 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
   font-size: 16px;
+  /* viewport-fit=cover lets the page run under a landscape notch. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -123,7 +141,7 @@ body {
   box-shadow: var(--shadow);
 }
 
-/* ---- icon button (theme trigger, modal close) ---- */
+/* ---- icon button (modal close, location refresh) ---- */
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -405,34 +423,169 @@ body.modal-open { overflow: hidden; }
 
 #app.hidden { display: none; }
 
-/* ---- header ---- */
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-radius: 0 0 var(--radius) var(--radius);
-  border-top: none;
-}
-
-.header-left {
+/* ---- brand line ---- */
+/* Logo and name, in the page flow and level with the tray's tab. Under the
+   update bar the notch is already cleared by the bar, so the inset is spent
+   only when the bar is not there. */
+.brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: var(--glass-btn);
+  margin: max(14px, calc(env(safe-area-inset-top) + 14px - var(--banner-h))) 0 10px;
+  padding: 0 var(--gutter);
 }
 
-.header-logo { font-size: 22px; color: var(--brand-ink); }
+.brand-logo { font-size: 22px; color: var(--brand-ink); }
 
-.header-title {
+.brand-name {
   font-size: 1.3rem;
   color: var(--brand-ink);
   white-space: nowrap;
 }
 
-.header-right {
+/* ---- edge tray (edge-tray-spec.md §5) ---- */
+/* Fixed top right. Lets clicks through except on its children. */
+.hud-right {
+  position: fixed;
+  z-index: 800;            /* above content, below modals, overlays and the update bar */
+  top: var(--tray-top);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  transition: top 0.2s ease;  /* glides when the update bar comes or goes */
+}
+.hud-right[hidden] { display: none; }
+.hud-right > * { pointer-events: auto; }
+
+/* The tray: tab + column. Collapsed, the whole thing shifts right until only
+   the tab is left, flush with the edge. */
+.tray {
+  --tray-shift: calc(var(--glass-btn) + 8px + var(--edge));
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  transition: transform var(--tray-time) var(--tray-ease);
+}
+.tray.collapsed { transform: translateX(var(--tray-shift)); }
+/* The tray box runs the column's full height, so the strip under the tab and
+   the gaps between buttons would otherwise block the page. Only the tab and
+   the buttons take clicks. */
+.hud-right > .tray { pointer-events: none; }
+.tray-tab, .tray-buttons > * { pointer-events: auto; }
+
+.tray-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: var(--glass-btn);
+  padding: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-radius var(--tray-time) var(--tray-ease);
+}
+.tray-tab svg { width: 16px; height: 16px; transition: transform var(--tray-time) var(--tray-ease); }
+/* At the edge it is a tab: flat on the side the screen cuts off. */
+.tray.collapsed .tray-tab { border-radius: 12px 0 0 12px; border-right: none; }
+.tray.collapsed .tray-tab svg { transform: rotate(180deg); }
+
+.tray-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-right: var(--edge);
+}
+
+.glass-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--glass-btn);
+  height: var(--glass-btn);
+  padding: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.glass-btn:hover { transform: translateY(-1px); background: var(--surface-strong); }
+.glass-btn svg { width: 22px; height: 22px; }
+
+/* The buttons unroll: each fades in, slides back from the edge and grows, 18 ms
+   after the one above it. They move by `translate` and `scale`, leaving
+   `transform` to the hover lift, so the list repeats the hover transitions.
+   After .glass-btn, so it wins. */
+.tray-buttons > * {
+  transition:
+    opacity calc(var(--tray-time) * 0.8) ease,
+    translate var(--tray-time) var(--tray-ease),
+    scale var(--tray-time) var(--tray-ease),
+    transform 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+  /* Only opening is staggered: the delay comes from the state being entered. */
+  transition-delay: calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms), 0s, 0s, 0s;
+}
+.tray-buttons > :nth-child(2) { --i: 1; }
+.tray-buttons > :nth-child(3) { --i: 2; }
+.tray-buttons > :nth-child(4) { --i: 3; }
+.tray-buttons > :nth-child(5) { --i: 4; }
+/* One more line per button added past the fifth. */
+.tray.collapsed .tray-buttons > * {
+  opacity: 0;
+  translate: 12px 0;   /* towards the edge it leaves by */
+  scale: 0.85;
+  transition-delay: 0s; /* collapsing, they all go at once */
+}
+
+/* Keyboard focus must be visible on glass. */
+.tray-tab:focus-visible,
+.glass-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A stored collapse, painted before js/tray.js runs (pre-paint script in
+   index.html). Removed a frame after the real state is set. */
+.tray-start-collapsed .tray { transform: translateX(var(--tray-shift)); transition: none; }
+.tray-start-collapsed .tray-buttons > * { opacity: 0; translate: 12px 0; scale: 0.85; transition: none; }
+.tray-start-collapsed #app, .tray-start-collapsed .brand { transition: none; }
+.tray-start-collapsed .tray-tab { border-radius: 12px 0 0 12px; border-right: none; }
+.tray-start-collapsed .tray-tab svg { transform: rotate(180deg); }
+
+/* ---- keeping content clear of the tray (spec §5.1) ---- */
+/* Open, the column reserves the tray's footprint (button + edge + 12px) from
+   the viewport edge, less its own gutter. From 812px the centred 700px column
+   is already that far in. Collapsed it reserves nothing; only the brand line
+   steps in to clear the 24px tab by 10px. Both sides transition so the
+   column moves with the tray. */
+#app, .brand {
+  transition: padding-right var(--tray-time) var(--tray-ease),
+              padding-left var(--tray-time) var(--tray-ease);
+}
+@media (max-width: 811px) {
+  body.tray-open #app { padding-right: calc(var(--glass-btn) + var(--edge) + 12px - var(--gutter)); }
+  body:not(.tray-open) .brand { padding-right: calc(24px + 10px); }
+}
+
+/* ---- status (in the meta bar) ---- */
+.meta-status {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -527,10 +680,14 @@ body.modal-open { overflow: hidden; }
    --ink, not --on-brand, is the readable text colour on it. */
 .update-notice {
   /* Above the fullscreen overlays, so a reader still on the location screen
-     can reach it. Same backdrop as the page, so it reads the same there. */
-  position: relative;
+     can reach it. Same backdrop as the page, so it reads the same there.
+     Sticky, so the edge tray can sit under it at any scroll (--banner-h). */
+  position: sticky;
+  top: 0;
   z-index: 1001;
-  background: color-mix(in srgb, var(--brand) 22%, transparent);
+  /* The same tint laid over the page colour rather than over transparency:
+     content scrolls beneath a sticky bar and must not show through. */
+  background: color-mix(in srgb, var(--brand) 22%, color-mix(in srgb, var(--brand) 10%, var(--bg)));
   border-bottom: 1px solid var(--surface-border);
   color: var(--ink);
   font-size: 0.875rem;
@@ -561,7 +718,7 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 
 /* ---- all clear banner ---- */
 .all-clear-banner {
-  margin: 12px 16px;
+  margin: 12px var(--gutter);
   padding: 14px 18px;
   border-radius: var(--radius);
   display: flex;
@@ -576,7 +733,7 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 
 /* ---- location bar ---- */
 .location-bar {
-  margin: 0 16px 8px;
+  margin: 0 var(--gutter) 8px;
   padding: 14px 16px;
   border-radius: var(--radius);
   display: flex;
@@ -635,7 +792,7 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 
 /* ---- map ---- */
 .map-section {
-  margin: 0 16px 16px;
+  margin: 0 var(--gutter) 16px;
   position: relative;
   border-radius: var(--radius);
   overflow: hidden;
@@ -685,7 +842,7 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 
 /* ---- alerts section ---- */
 .alerts-section {
-  padding: 0 16px;
+  padding: 0 var(--gutter);
 }
 
 .alerts-header {
@@ -947,7 +1104,7 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 .toast-container {
   position: fixed;
   bottom: 24px;
-  right: 20px;
+  right: var(--edge);  /* in line with the tray's column */
   z-index: 2000;
   display: flex;
   flex-direction: column;
@@ -1013,20 +1170,29 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 
 /* ---- responsive ---- */
 @media (max-width: 480px) {
-  .app-header { padding: 12px 14px; }
-  .header-title { font-size: 1.1rem; }
-  .header-right { gap: 6px; }
+  :root {
+    --gutter: 10px;
+    --glass-btn: 40px;
+    --edge: max(10px, calc(env(safe-area-inset-right) + 10px));
+  }
+  .brand-name { font-size: 1.1rem; }
   .icon-btn { width: 36px; height: 36px; border-radius: 12px; }
   .icon-btn svg { width: 18px; height: 18px; }
   .icon-btn.small { width: 30px; height: 30px; }
   .location-card { padding: 30px 22px; }
   .leaflet-map { height: 260px; }
-  .location-bar { margin: 0 10px 8px; }
-  .alerts-section { padding: 0 10px; }
-  .map-section { margin: 0 10px 12px; }
-  .all-clear-banner { margin: 10px 10px; }
+  .map-section { margin-bottom: 12px; }
+  .all-clear-banner { margin-block: 10px; }
   .map-legend { font-size: 0.68rem; padding: 8px 10px; }
-  #status-text { display: none; }
+}
+
+/* Reduced motion: the global rule above zeroes durations; the tray's stagger
+   also needs its delays zeroed. */
+@media (prefers-reduced-motion: reduce) {
+  .hud-right, .tray, .tray-tab, .tray-tab svg, .tray-buttons > *, .glass-btn, #app, .brand {
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
 }
 
 @media (min-width: 768px) {

@@ -10,6 +10,7 @@ import {
     initTheme
 } from './js/theme.js';
 import { hydrateIcons, openModal, closeModal } from './js/ui.js';
+import { initTray } from './js/tray.js';
 
 // ── State
 const State = {
@@ -807,6 +808,8 @@ async function tryAutoLocate() {
 
 // ── Boot
 async function boot() {
+    // First: it survives blocked storage, which initTheme does not.
+    initTray();
     initTheme();
     hydrateIcons();
     updateThemeButtonIcon();
@@ -927,6 +930,7 @@ async function launchApp() {
     document.getElementById('location-label').textContent = State.locationLabel;
     document.getElementById('location-screen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
+    document.querySelector('.hud-right').hidden = false;
     map.invalidateSize();
 
     await fetchAlerts();
