@@ -1,7 +1,7 @@
 // Bump on every change to anything this worker serves. The browser only sees
 // an update when this file's bytes change, so a deploy that leaves VERSION
 // alone never reaches anyone with the site already installed.
-const VERSION = "v10";
+const VERSION = "v11";
 const CACHE = `sgfw-${VERSION}`;
 
 const ASSETS = [
@@ -16,6 +16,7 @@ const ASSETS = [
   '/js/tray.js',
   '/js/sw-register.js',
   '/js/glass.js',
+  '/js/glass-blobs.js',
   '/js/glass-page.js',
   '/manifest.json',
   '/favicon.ico',
