@@ -1,7 +1,7 @@
 // Bump on every change to anything this worker serves. The browser only sees
 // an update when this file's bytes change, so a deploy that leaves VERSION
 // alone never reaches anyone with the site already installed.
-const VERSION = "v11";
+const VERSION = "v12";
 const CACHE = `sgfw-${VERSION}`;
 
 const ASSETS = [

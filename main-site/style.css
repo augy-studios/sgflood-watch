@@ -666,7 +666,7 @@ body.modal-open { overflow: hidden; }
 .btn-danger-dismiss {
   background: color-mix(in srgb, var(--error) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--error) 40%, transparent);
-  color: var(--error);
+  color: var(--ink);
   padding: 12px 28px;
   font-size: 1rem;
   border-radius: var(--radius);
@@ -1146,6 +1146,13 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
 }
 
 /* ---- leaflet customisation ---- */
+/* Leaflet's own popup is white in both modes, and its stylesheet loads later. */
+.leaflet-map .leaflet-popup-content-wrapper,
+.leaflet-map .leaflet-popup-tip {
+  background: var(--bg);
+  color: var(--ink);
+}
+.leaflet-map.leaflet-container a.leaflet-popup-close-button { color: var(--muted-strong); }
 .leaflet-popup-content-wrapper {
   border-radius: var(--radius-sm) !important;
   font-size: 0.85rem !important;
