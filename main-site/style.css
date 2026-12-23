@@ -1199,3 +1199,68 @@ body:has(#danger-overlay:not(.hidden)) .update-notice { display: none; }
   #app { max-width: 700px; margin: 0 auto; }
   .leaflet-map { height: 420px; }
 }
+
+/* ---- liquid glass, per docs/liquid-glass-spec.md
+   js/glass.js says what is glass. What sits in the page is content: plain
+   surfaces. ---- */
+.all-clear-banner,
+.location-bar,
+.map-legend,
+.alert-card {
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.btn-secondary {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* The warning keeps its red, and toasts keep their coloured edge. */
+.liquid-glass .danger-card {
+  --lens-tint: color-mix(in srgb, var(--error) 8%, var(--bg));
+  --lens-tint-large: var(--lens-tint);
+  border-color: color-mix(in srgb, var(--error) 45%, transparent) !important;
+}
+.liquid-glass .toast.cancel { border-left-color: var(--warn) !important; }
+.liquid-glass .toast.success { border-left-color: var(--ok) !important; }
+.liquid-glass .toast.error { border-left-color: var(--error) !important; }
+
+/* Text on glass takes the ink. */
+.liquid-glass .location-card .location-desc,
+.liquid-glass .location-card .location-note { color: var(--muted-strong); }
+.liquid-glass #map .leaflet-popup-content-wrapper {
+  --lens-tint: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--ink);
+}
+.liquid-glass #map .leaflet-popup-tip { background: color-mix(in srgb, var(--bg) 85%, transparent); }
+.liquid-glass #map .leaflet-bar a { background: transparent; color: var(--ink); }
+
+/* The press flex must not take over the tray's own movement. */
+.liquid-glass .tray-buttons > .glass-btn[data-lens] {
+  transition:
+    opacity calc(var(--tray-time) * 0.8) ease,
+    translate var(--tray-time) var(--tray-ease),
+    scale var(--tray-time) var(--tray-ease),
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+  transition-delay: calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms), calc(var(--i, 0) * 18ms), 0s, 0s, 0s;
+}
+.liquid-glass .tray.collapsed .tray-buttons > .glass-btn[data-lens] { transition-delay: 0s; }
+.liquid-glass .tray > .tray-tab[data-lens] {
+  transition: border-radius var(--tray-time) var(--tray-ease), background-color 0.2s ease;
+}
+.liquid-glass.tray-start-collapsed .tray-buttons > .glass-btn[data-lens] { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .liquid-glass .tray-buttons > .glass-btn[data-lens] { transition-delay: 0s; }
+}
+
+/* Dimming only. A fade here would leave the dialog's glass nothing to bend. */
+.liquid-glass .modal-backdrop { transition: background-color 0.2s ease, visibility 0s linear 0s; }
+.liquid-glass .modal-backdrop.hidden {
+  opacity: 1;
+  background-color: transparent;
+  transition: background-color 0.18s ease, visibility 0s linear 0.18s;
+}

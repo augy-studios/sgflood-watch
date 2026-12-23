@@ -24,6 +24,16 @@ Real-time Singapore flood alerts at your fingertips!
 
 ---
 
+## Liquid glass
+
+The tray, the dialogs, the toasts, and the popups and zoom buttons over the map
+are liquid glass, to `docs/liquid-glass-spec.md` at the repo root: they bend the
+page behind them in Chromium, and are frosted with lit edges elsewhere. The
+banner, search, legend and alert cards are content, so they stay plain.
+`js/glass-page.js` and `liquid-glass.css` are copied from the spec unchanged;
+`js/glass.js` says what is glass here. Graphics Low in the Theme window brings
+back the plain frosted glass.
+
 ## Notes
 
 - The `circle` field from the API is the **broadcast radius**, not the flood extent — this is clearly noted in the map legend.
