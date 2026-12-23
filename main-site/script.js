@@ -29,6 +29,11 @@ const State = {
     countdownInterval: null,
 };
 
+// Makes text from an API or storage safe to put in HTML, quotes included.
+function escHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 // innerHTML assignment plus icon hydration, so data-icon spans render.
 function setHtml(el, html) {
     el.innerHTML = html;
@@ -271,10 +276,10 @@ function updateMap() {
         // CAP severity fill, where --on-brand would not read.
         circle.bindPopup(`
       <div style="min-width:160px">
-        <strong>${alert.headline || 'Flood Alert'}</strong><br/>
-        <span style="font-size:0.8em;color:var(--muted)">${alert.areaDesc || ''}</span><br/>
-        <span style="background:${colour};color:#fff;font-size:0.72em;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:4px">${alert.severity || 'Unknown'}</span><br/>
-        <p style="margin-top:6px;font-size:0.82em;color:var(--ink)">${alert.description || ''}</p>
+        <strong>${escHtml(alert.headline || 'Flood Alert')}</strong><br/>
+        <span style="font-size:0.8em;color:var(--muted)">${escHtml(alert.areaDesc)}</span><br/>
+        <span style="background:${colour};color:#fff;font-size:0.72em;padding:2px 8px;border-radius:20px;display:inline-block;margin-top:4px">${escHtml(alert.severity || 'Unknown')}</span><br/>
+        <p style="margin-top:6px;font-size:0.82em;color:var(--ink)">${escHtml(alert.description)}</p>
         <em style="font-size:0.75em;color:var(--muted)"><span data-icon="alert-triangle"></span> Circle = broadcast radius only</em>
       </div>
     `);
@@ -301,7 +306,7 @@ function updateMap() {
         userMarker = L.marker([refLat, refLng], {
             icon
         }).addTo(map);
-        userMarker.bindPopup(`<div style="font-family:'Jua',sans-serif">${State.searchLabel || State.locationLabel || 'Your Location'}</div>`);
+        userMarker.bindPopup(`<div style="font-family:'Jua',sans-serif">${escHtml(State.searchLabel || State.locationLabel || 'Your Location')}</div>`);
 
         // Only fit to alert circles that are actually near the reference point,
         // so the map moves to (and stays focused on) the searched/current
@@ -404,21 +409,21 @@ function renderCard(alert, container, refLat, refLng, expired = false) {
 
     card.innerHTML = `
     <div class="alert-card-top">
-      <div class="alert-headline">${alert.headline || 'Flood Alert'}</div>
+      <div class="alert-headline">${escHtml(alert.headline || 'Flood Alert')}</div>
       <div class="alert-badges">
         ${isCancel ? `<span class="msgtype-badge cancel">Cancelled</span>` : ''}
         ${expired ? `<span class="urgency-badge">Resolved</span>` : ''}
-        <span class="severity-badge ${sc}">${alert.severity || 'Unknown'}</span>
-        ${alert.urgency && !isCancel ? `<span class="urgency-badge">${alert.urgency}</span>` : ''}
+        <span class="severity-badge ${sc}">${escHtml(alert.severity || 'Unknown')}</span>
+        ${alert.urgency && !isCancel ? `<span class="urgency-badge">${escHtml(alert.urgency)}</span>` : ''}
         ${isNearby && !expired ? `<span class="nearby-tag"><span data-icon="location"></span> Near You</span>` : ''}
       </div>
     </div>
-    ${alert.areaDesc ? `<div class="alert-area"><span data-icon="pin"></span> ${alert.areaDesc}</div>` : ''}
-    ${alert.description ? `<div class="alert-desc">${alert.description}</div>` : ''}
-    ${alert.instruction && !isCancel ? `<div class="alert-instruction"><span data-icon="lightbulb"></span> ${alert.instruction}</div>` : ''}
+    ${alert.areaDesc ? `<div class="alert-area"><span data-icon="pin"></span> ${escHtml(alert.areaDesc)}</div>` : ''}
+    ${alert.description ? `<div class="alert-desc">${escHtml(alert.description)}</div>` : ''}
+    ${alert.instruction && !isCancel ? `<div class="alert-instruction"><span data-icon="lightbulb"></span> ${escHtml(alert.instruction)}</div>` : ''}
     <div class="alert-footer">
       <div>
-        ${cdInfo.text ? `<div class="alert-countdown ${cdInfo.urgent ? 'urgent' : ''}" data-expires="${alert.expires || ''}">${cdInfo.text}</div>` : ''}
+        ${cdInfo.text ? `<div class="alert-countdown ${cdInfo.urgent ? 'urgent' : ''}" data-expires="${escHtml(alert.expires)}">${cdInfo.text}</div>` : ''}
         ${distText ? `<div class="alert-distance"><span data-icon="ruler"></span> ${distText}</div>` : ''}
       </div>
       ${c ? `<button class="alert-map-btn" type="button" data-lat="${c.lat}" data-lng="${c.lng}"><span data-icon="map"></span> Show on Map</button>` : ''}
@@ -734,9 +739,9 @@ function renderSubscriptionsList() {
         item.innerHTML = `
             <div class="notif-sub-info">
                 <span data-icon="location"></span>
-                <span>${sub.label || 'My Location'}</span>
+                <span>${escHtml(sub.label || 'My Location')}</span>
             </div>
-            <button class="btn-turn-off" data-endpoint="${sub.endpoint}">
+            <button class="btn-turn-off" data-endpoint="${escHtml(sub.endpoint)}">
                 <span data-icon="bell-off"></span> Turn Off
             </button>
         `;
